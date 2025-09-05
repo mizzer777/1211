@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Word Trainer — интро + перелёт под предыдущее</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--muted:#a9b1bd;--accent2:#ffd166;--radius:16px;--sidebar-w:20%;--t:520ms cubic-bezier(.22,.61,.36,1);--btn-size:54px;--shadow-1:0 8px 20px rgba(0,0,0,.35);--inner-gloss:inset 0 -2px 0 rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.05)}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Manrope,Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(1200px 800px at 10% -10%,#1b2030 0%,var(--bg) 50%);color:#e6e7eb;overflow:hidden}
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;height:100vh}
+.rail{border-right:1px solid rgba(255,255,255,.06);padding:14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent)}
+.rail h2{margin:2px 6px 8px;font-size:14px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.rail-list{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:40px;max-height:calc(100vh - 100px);padding-right:4px}
+.rail-item{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(-6px)}
+.rail-item.in{opacity:1;transform:translateY(0);transition:opacity 450ms var(--t),transform 450ms var(--t)}
+.stage{display:grid;grid-template-rows:1fr auto;height:100%}
+.content{display:grid;place-items:center;padding:16px;position:relative}
+.card{position:relative;width:min(880px,92%);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:var(--radius);padding:24px 28px;overflow:hidden}
+.label{color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+.sentence{font-size:clamp(16px,2.2vw,22px);line-height:1.4;color:#d1d5db;min-height:2.4em}
+.highlight{color:var(--accent2);position:relative}
+.highlight:after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:6px;border-radius:6px;opacity:.3;background:linear-gradient(90deg,var(--accent2),#5eead4)}
+.intro{position:fixed;inset:0;background:rgba(15,17,21,.96);display:flex;align-items:center;justify-content:center;z-index:10000;transition:opacity 600ms ease}
+.intro.hidden{opacity:0;pointer-events:none}
+.intro-card{width:min(760px,92%);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:28px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.intro-text{font-size:clamp(26px,5.6vw,48px);font-weight:800;letter-spacing:.02em;min-height:1.2em;white-space:pre-wrap}
+.intro-sub{color:var(--muted);margin-top:6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.intro-start{margin-top:20px;width:90px;height:90px;border-radius:999px;border:none;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.06));box-shadow:var(--shadow-1),var(--inner-gloss);cursor:pointer}
+.theme-toggle{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,0.1);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:background .25s ease,transform .18s ease;z-index:20000}
+.theme-toggle:hover{background:rgba(255,255,255,0.18);transform:translateY(-1px)}
+.actions{display:flex;gap:18px;justify-content:center;align-items:flex-start;flex-wrap:wrap;margin-top:20px}
+.action{display:flex;flex-direction:column;align-items:center;gap:8px;width:var(--btn-size)}
+.round{width:var(--btn-size);height:var(--btn-size);border-radius:999px;display:grid;place-items:center;font-size:20px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.06));box-shadow:var(--shadow-1),var(--inner-gloss);transition:transform .18s ease,box-shadow .25s ease,background .25s ease,border-color .25s ease;user-select:none;border:2px solid transparent}
+.round:hover{transform:translateY(-1px)}.round:active{transform:translateY(1px) scale(.97)}
+.brand-red{border-color:rgba(239,68,68,.55)}.brand-green{border-color:rgba(34,197,94,.55)}.brand-amber{border-color:rgba(250,204,21,.55)}.brand-blue{border-color:rgba(96,165,250,.55)}
+.cap{font-size:12px;color:var(--muted);letter-spacing:.02em;text-align:center}
+.speed{width:220px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.speed label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+input[type=range]{-webkit-appearance:none;width:100%;height:12px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 2px 4px rgba(0,0,0,.3);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;transition:transform .18s ease}
+input[type=range]::-webkit-slider-thumb:active{transform:scale(.96)}#speedValue{font-size:12px;color:#e6e7eb}
+.phrase-wrap{position:relative;height:130px;margin:8px 0 14px}
+.phrase{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(26px,5vw,46px);font-weight:800;white-space:nowrap;transition:none}
+body.light{background:#fff;color:#111}.light .sentence{color:#333}.light .card{background:#f5f5f5;border-color:#e2e2e2}.light .rail{background:#fafafa;border-color:#e6e6e6}.light .rail-item{background:#fff;color:#111;border-color:#e6e6e6}.light .round{color:#111;background:linear-gradient(180deg,#fff,#f1f1f1)}.light input[type=range]{background:linear-gradient(180deg,#f1f1f1,#eaeaea);border-color:#e3e3e3} .light #speedValue{color:#111}
+</style>
+
+<style id="mobile-rail-drawer-base">
+@media (max-width: 768px){
+  .app{ display:block !important; width:100%; }
+  .stage{ width:100%; }
+  .rail{
+    position: fixed; top: env(safe-area-inset-top); left: 0; bottom: 0;
+    width: min(86vw, 380px); max-width: 86vw;
+    background: var(--panel-bg, #121212); color: inherit;
+    transform: translateX(-100%); transition: transform .28s ease;
+    box-shadow: 2px 0 18px rgba(0,0,0,.35); z-index: 1001; padding: 10px; overflow:auto;
+  }
+  body.rail-open .rail{ transform: translateX(0); }
+
+  .rail-backdrop{
+    position: fixed; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(2px);
+    opacity: 0; pointer-events:none; transition: opacity .2s ease; z-index: 1000;
+  }
+  body.rail-open .rail-backdrop{ opacity: 1; pointer-events:none; } /* non-interactive backdrop */
+
+  .rail-toggle{
+    position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; z-index: 1002;
+    width: 48px; height: 48px; padding: 0; display:inline-flex; align-items:center; justify-content:center;
+    border-radius: 9999px; background: var(--btn-bg, #1f1f1f); color: var(--btn-fg, #fff);
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  }
+  .rail-toggle svg{ width: 22px; height: 22px; display:block; }
+
+  /* Content reveal after slide */
+  .rail .rail-content{ opacity:0; transform: translateY(6px); transition: opacity .28s ease, transform .28s ease; }
+  body.rail-show .rail .rail-content{ opacity:1; transform:none; }
+}
+body.light .rail-toggle{ background:#f2f2f2; color:#111; border-color: rgba(0,0,0,.12); }
+</style>
+<style id="drawer-smooth-fly">
+@media (max-width: 768px){
+  .rail .rail-list > *, .rail .rail-all .pill{ transform-origin: top left; }
+  @keyframes flyUpLeftSmooth {
+    0%{ transform: translate(0,0) rotate(0) scale(1); opacity:1; }
+    60%{ transform: translate(-70vw,-70vh) rotate(-6deg) scale(.96); opacity:.55; }
+    100%{ transform: translate(-110vw,-110vh) rotate(-10deg) scale(.92); opacity:0; }
+  }
+  body.rail-fly .rail .rail-list > *, 
+  body.rail-fly .rail .rail-all .pill{
+    animation: flyUpLeftSmooth var(--flyDur, .8s) cubic-bezier(.25,.8,.25,1) forwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+  .rail-sub{ margin: 12px 8px 6px; font-size: 14px; opacity: .9; }
+  .rail-all{ display:grid; grid-template-columns:1fr; gap:8px; padding:8px; }
+  .rail-all .pill{
+    display:inline-flex; align-items:center; gap:8px; padding:10px 12px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color:inherit; cursor:pointer;
+  }
+  .rail-all .pill .txt{ flex:1 1 auto; text-align:left; font-size:14px; }
+}
+</style>
+
+
+<style id="drawer-superfix-css">
+/* Drawer visible layer */
+.rail{
+  position: fixed; top: env(safe-area-inset-top, 0px); left: 0; bottom: 0;
+  width: min(86vw, 380px); max-width: 86vw;
+  background: var(--panel-bg, #121212); color: inherit;
+  transform: translateX(-100%); transition: transform .28s ease;
+  box-shadow: 2px 0 18px rgba(0,0,0,.35); z-index: 10010; padding: 10px; overflow:auto;
+}
+body.rail-open .rail{ transform: translateX(0); }
+.rail-backdrop{
+  position: fixed; inset: 0; background: rgba(0,0,0,.35);
+  opacity: 0; pointer-events:none; transition: opacity .2s ease; z-index: 10000;
+}
+body.rail-open .rail-backdrop{ opacity: 1; pointer-events:none; }
+
+/* Toggle button on top of everything */
+#openRailBtn{ position: fixed; top: calc(10px + env(safe-area-inset-top,0px)); left: 10px; z-index:10050; }
+#openRailBtn svg{ width:22px; height:22px; display:block; }
+
+/* List styling */
+.rail-content{ padding-top: 8px; }
+.rail-all{ display: grid; grid-template-columns: 1fr; gap: 8px; padding: 6px; }
+.rail-all .pill{
+  display:inline-flex; align-items:center; gap:8px; padding:10px 12px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color:inherit; cursor:pointer;
+}
+.rail-all .pill .txt{ flex: 1 1 auto; text-align: left; font-size: 14px; }
+body.light .rail{ background:#f9f9f9; }
+body.light .rail-all .pill{ border-color: rgba(0,0,0,.08); background:#ffffff; }
+</style>
+
+
+<style id="clicksafe-drawer-css">
+/* Hide any old button to avoid conflicts */
+#openRailBtn{ display:none !important; }
+
+/* Our new button (independent, CSS-only) */
+#drawerButton{
+  position: fixed; top: calc(10px + env(safe-area-inset-top,0px)); left: 10px; z-index: 2147483000;
+  width: 52px; height: 52px; padding: 0; display:inline-flex; align-items:center; justify-content:center;
+  border-radius: 9999px; background: var(--btn-bg, #1f1f1f); color: var(--btn-fg, #fff);
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; pointer-events: auto;
+}
+#drawerButton svg{ width: 24px; height: 24px; display:block; }
+body.light #drawerButton{ background:#f2f2f2; color:#111; border-color: rgba(0,0,0,.12); }
+
+/* Checkbox-controlled drawer */
+#drawerCheckbox{ position: fixed; width:1px; height:1px; opacity:0; pointer-events:none; }
+#drawerBackdropNew{
+  position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 2147482900;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+#drawer{ 
+  position: fixed; top: env(safe-area-inset-top,0px); left: 0; bottom: 0; z-index: 2147482950;
+  width: min(86vw, 380px); max-width: 86vw;
+  background: var(--panel-bg, #121212); color: inherit;
+  transform: translateX(-100%); transition: transform .28s ease;
+  box-shadow: 2px 0 18px rgba(0,0,0,.35); padding: 12px; overflow:auto;
+}
+#drawer .rail-sub{ margin: 12px 8px 6px; font-size: 14px; opacity: .9; }
+#drawer .rail-all{ display:grid; grid-template-columns:1fr; gap:8px; padding:6px; }
+#drawer .pill{
+  display:inline-flex; align-items:center; gap:8px; padding:10px 12px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color:inherit; cursor:pointer;
+}
+#drawer .pill .txt{ flex:1 1 auto; text-align:left; font-size:14px; }
+
+/* Toggle mechanics via checkbox */
+#drawerCheckbox:checked ~ #drawer{ transform: translateX(0); }
+#drawerCheckbox:checked ~ #drawerBackdropNew{ opacity:1; pointer-events:auto; }
+
+/* Keep original .rail visible on desktop; hide it on mobile to avoid duplication */
+@media (max-width: 1024px){
+  .rail{ display:none !important; }
+}
+</style>
+
+</head>
+<body>
+<button id="themeToggle" class="theme-toggle">🌙</button>
+<div id="intro" class="intro">
+  <div class="intro-card">
+    <div id="introText" class="intro-text"></div>
+    <div class="intro-sub">press start to continue</div>
+    <button id="introStart" class="intro-start">Start</button>
+  </div>
+</div>
+<div class="app">
+  <aside class="rail">
+    <h2>Словосочетания (стек)</h2>
+    <div class="rail-content">
+  <div class="rail-all" id="drawerAll" role="list"></div>
+  <h2 class="rail-sub">Стек</h2>
+  <div id="railList" class="rail-list" aria-live="polite"></div>
+</div>
+  </aside>
+  <section class="stage">
+    <div class="content">
+      <div class="card">
+        <div class="label">Словосочетание</div>
+        <div class="phrase-wrap"><div id="phraseEl" class="phrase">—</div></div>
+        <div class="label">Предложение</div>
+        <div id="sentenceEl" class="sentence">Нажмите «Дальше», чтобы начать.</div>
+        <div class="actions">
+          <div class="action"><button id="btnAuto" class="round brand-red" title="Авто">▶</button><div class="cap">Авто</div></div>
+          <div class="action"><button id="btnNextBottom" class="round brand-green" title="Дальше">➜</button><div class="cap">Дальше</div></div>
+          <div class="action"><button id="btnResetBottom" class="round brand-amber" title="Сброс">↺</button><div class="cap">Сброс</div></div>
+          <div class="action speed"><label for="speedRange">Скорость</label><input id="speedRange" type="range" min="2000" max="7000" step="100" value="2500"/><span id="speedValue">2.5s</span></div>
+        </div>
+        <div id="progress" class="cap" style="margin-top:10px;text-align:center">0 / 6</div>
+      </div>
+    </div>
+  </section>
+</div>
+<audio id="clickSnd" src="button-click.wav" preload="auto"></audio>
+<audio id="voiceSnd" preload="auto"></audio>
+<audio id="startSound" src="Simple_Start_Button_2.wav" preload="auto"></audio>
+<audio id="resetSound" src="Button Disengaged.wav" preload="auto"></audio>
+<audio id="autoSound" src="Button Metal Select.wav" preload="auto"></audio>
+<script>
+const railList=document.getElementById('railList');
+const phraseEl=document.getElementById('phraseEl');
+const sentenceEl=document.getElementById('sentenceEl');
+const progressEl=document.getElementById('progress');
+const voiceEl=document.getElementById('voiceSnd');
+
+const data=[
+  {phrase:'good pizza',word:'pizza',sentence:'Is this pizza good?',sound:'Is this pizza good.mp3'},
+  {phrase:'good sandwich',word:'sandwich',sentence:'Is this sandwich good?',sound:'Is this sandwich good.mp3'},
+  {phrase:'very tasty',word:'tasty',sentence:"Yes, it's very tasty and fresh!",sound:"Yes, it's very tasty and fresh!.mp3"}, 
+  {phrase:'want milk or tea',word:'tea',sentence:'Do you want milk or tea?',sound:'Do you want milk or tea.mp3'},
+  {phrase:'want milk',word:'milk',sentence:'I want milk.',sound:'I want milk..mp3'},
+  {phrase:'want tea',word:'tea',sentence:'I want tea.',sound:'I want tea..mp3'}
+];
+
+let index=-1,autoMode=false,autoDelay=2500,autoTimer=null,isAnimating=false;
+
+function playClick(){const a=document.getElementById('clickSnd');if(!a)return;try{a.volume=0.3;a.currentTime=0;a.play();}catch(e){}}
+
+function phraseHTML(item){const parts=String(item.phrase||'').split(/\s+/);return parts.map(p=>p.toLowerCase()===String(item.word).toLowerCase()?'<span class="highlight">'+p+'</span>':p).join(' ');}
+
+function pushToRailHTML(html){const el=document.createElement('div');el.className='rail-item';el.innerHTML=html;railList.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));railList.scrollTop=railList.scrollHeight;}
+
+function getBottomTargetRect(){const ph=document.createElement('div');ph.className='rail-item in';ph.style.visibility='hidden';ph.textContent='placeholder';railList.appendChild(ph);railList.scrollTop=railList.scrollHeight;const rect=ph.getBoundingClientRect();ph.remove();return rect;}
+
+function animatePhraseToBottom(html,cb){if(isAnimating)return;isAnimating=true;phraseEl.innerHTML=html;const start=phraseEl.getBoundingClientRect();const target=getBottomTargetRect();const tx=target.left+12,ty=target.top+10;const orig={pos:phraseEl.style.position,left:phraseEl.style.left,top:phraseEl.style.top,transform:phraseEl.style.transform,transition:phraseEl.style.transition,z:phraseEl.style.zIndex,width:phraseEl.style.width};phraseEl.style.width=start.width+'px';phraseEl.style.position='fixed';phraseEl.style.left=start.left+'px';phraseEl.style.top=start.top+'px';phraseEl.style.transform='translate(0,0)';phraseEl.style.zIndex='5000';phraseEl.getBoundingClientRect();phraseEl.style.transition='transform 820ms cubic-bezier(.22,.61,.36,1), opacity 680ms ease';phraseEl.style.transform=`translate(${tx-start.left}px, ${ty-start.top}px) scale(.86)`;phraseEl.addEventListener('transitionend',function done(e){if(e.propertyName!=='transform')return;phraseEl.removeEventListener('transitionend',done);pushToRailHTML(html);phraseEl.style.opacity='0';setTimeout(()=>{phraseEl.style.transition='none';phraseEl.style.position=orig.pos||'';phraseEl.style.left=orig.left||'';phraseEl.style.top=orig.top||'';phraseEl.style.transform=orig.transform||'translate(-50%,-50%)';phraseEl.style.zIndex=orig.z||'';phraseEl.style.width=orig.width||'';phraseEl.innerHTML='—';phraseEl.style.opacity='1';phraseEl.style.position='absolute';phraseEl.style.left='50%';phraseEl.style.top='50%';phraseEl.style.transform='translate(-50%,-50%)';isAnimating=false;cb&&cb();},80);});}
+
+function showCentered(i){const html=phraseHTML(data[i]);phraseEl.innerHTML=html;sentenceEl.textContent=data[i].sentence;progressEl.textContent=(i+1)+' / '+data.length; // play sentence sound
+  if(voiceEl && data[i].sound){ try{ voiceEl.pause(); voiceEl.currentTime=0; voiceEl.src = data[i].sound; voiceEl.play(); }catch(_e){} }
+}
+
+function nextManual(){if(isAnimating)return;if(index===-1){index=0;showCentered(index);return;}const html=phraseHTML(data[index]);animatePhraseToBottom(html,()=>{if(index<data.length-1){index++;showCentered(index);}});}
+
+function stepAuto(){if(isAnimating){autoTimer=setTimeout(stepAuto,60);return;}if(index===-1){index=0;showCentered(index);scheduleAuto();return;}autoTimer=setTimeout(()=>{const html=phraseHTML(data[index]);animatePhraseToBottom(html,()=>{if(index<data.length-1){index++;showCentered(index);scheduleAuto();}else{stopAuto();}});},autoDelay);}
+function scheduleAuto(){clearTimeout(autoTimer);autoTimer=null;stepAuto();}
+function startAuto(){if(autoMode)return;autoMode=true;stepAuto();}
+function stopAuto(){autoMode=false;clearTimeout(autoTimer);autoTimer=null;}
+function toggleAuto(){autoMode?stopAuto():startAuto();}
+
+function reset(){stopAuto();index=-1;phraseEl.innerHTML='—';phraseEl.style.position='absolute';phraseEl.style.left='50%';phraseEl.style.top='50%';phraseEl.style.transform='translate(-50%,-50%)';phraseEl.style.opacity='1';phraseEl.style.transition='none';phraseEl.style.zIndex='';sentenceEl.textContent='Нажмите «Дальше», чтобы начать.';railList.innerHTML='';progressEl.textContent='0 / '+data.length;isAnimating=false;}
+
+function bindControls(){const onClick=(fn,ps=true)=>(e)=>{if(ps)playClick();fn&&fn(e);};document.getElementById('btnNextBottom').onclick=onClick(nextManual);document.getElementById('btnResetBottom').onclick=onClick(reset);document.getElementById('btnAuto').onclick=onClick(toggleAuto);const speedRange=document.getElementById('speedRange');const speedValue=document.getElementById('speedValue');function applySpeed(v){const val=Math.max(2000,Math.min(7000,Number(v)||2500));autoDelay=val;if(speedValue)speedValue.textContent=(val/1000).toFixed(1)+'s';if(autoMode){clearTimeout(autoTimer);scheduleAuto();}}if(speedRange){applySpeed(speedRange.value);speedRange.addEventListener('input',e=>applySpeed(e.target.value));speedRange.addEventListener('change',e=>applySpeed(e.target.value));}const themeBtn=document.getElementById('themeToggle');themeBtn.addEventListener('click',onClick(()=>{document.body.classList.toggle('light');themeBtn.textContent=document.body.classList.contains('light')?'🌞':'🌙';}));}
+
+document.addEventListener('DOMContentLoaded',()=>{bindControls();progressEl.textContent='0 / '+data.length;const intro=document.getElementById('intro');const textEl=document.getElementById('introText');const btn=document.getElementById('introStart');const INTRO="let's go learn english";let i=0;(function tick(){if(!textEl)return;textEl.textContent=INTRO.slice(0,i);if(i<INTRO.length){i++;setTimeout(tick,70);}})();btn.addEventListener('click',()=>{playClick();intro.classList.add('hidden');setTimeout(()=>{try{intro.remove();}catch(_e){}},450);reset();});});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var startBtn = document.getElementById('introStart');
+  var nextBtn  = document.getElementById('btnNextBottom');
+  var resetBtn = document.getElementById('btnResetBottom');
+  var startSnd = document.getElementById('startSound');
+  var resetSnd = document.getElementById('resetSound');
+
+  function play(el, vol){
+    if (!el) return;
+    try {
+      el.volume = vol;
+      el.currentTime = 0;
+      var p = el.play();
+      if (p && typeof p.then === 'function') p.catch(function(e){ console.warn('sound blocked', e); });
+    } catch(e){ console.warn('sound error', e); }
+  }
+
+  if (startBtn) startBtn.addEventListener('click', function(){ play(startSnd, 0.30); });
+  if (nextBtn)  nextBtn.addEventListener('click',  function(){ play(startSnd, 0.30); });
+  if (resetBtn) resetBtn.addEventListener('click', function(){ play(resetSnd, 0.30); });
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var autoBtn  = document.getElementById('btnAuto');
+  var autoSnd  = document.getElementById('autoSound');
+  if (autoBtn && autoSnd) {
+    autoBtn.addEventListener('click', function(){
+      try {
+        autoSnd.volume = 0.30;
+        autoSnd.currentTime = 0;
+        var p = autoSnd.play();
+        if (p && typeof p.then === 'function') p.catch(function(e){ console.warn('autoSound blocked', e); });
+      } catch(e){ console.warn('autoSound error', e); }
+    });
+  }
+});
+</script>
+
+
+<button id="openRailBtn" class="btn round rail-toggle" aria-controls="railBackdrop" aria-expanded="false" aria-label="Слова" title="Слова">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M4 7.5h16v1.8H4zM4 11.6h16v1.8H4zM4 15.7h16v1.8H4z"/>
+  </svg>
+</button>
+<div id="railBackdrop" class="rail-backdrop" hidden></div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var body = document.body;
+  var btn  = document.getElementById('openRailBtn');
+  var backdrop = document.getElementById('railBackdrop');
+  var rail = document.querySelector('.rail');
+  var railList = rail ? rail.querySelector('.rail-list, ul, ol') : null;
+  var allBox = document.getElementById('drawerAll');
+  var slideMs = 280;
+
+  function dataset(){
+    try{ if (Array.isArray(window.data)) return window.data; }catch(e){}
+    try{ if (typeof data !== 'undefined' && Array.isArray(data)) return data; }catch(e){}
+    return [];
+  }
+  function renderAll(){
+    if (!allBox) return;
+    var arr = dataset(); allBox.innerHTML = '';
+    arr.forEach(function(item, i){
+      var b = document.createElement('button'); b.className='pill'; b.type='button'; b.setAttribute('role','listitem');
+      var t = document.createElement('span'); t.className='txt'; t.textContent = item.sentence || (item.phrase || '');
+      b.appendChild(t);
+      b.addEventListener('click', function(e){
+        e.preventDefault();
+        try{ window.index = i; if (typeof window.showCentered==='function') window.showCentered(i); }catch(_){}
+        // No auto-close
+      });
+      allBox.appendChild(b);
+    });
+  }
+  function afterSlideIn(){ renderAll(); body.classList.add('rail-show'); }
+  function openRail(){
+    body.classList.remove('rail-show');
+    if (allBox) allBox.innerHTML='';
+    if (!body.classList.contains('rail-open')){
+      body.classList.add('rail-open');
+      if (btn) btn.setAttribute('aria-expanded','true');
+      if (backdrop) backdrop.hidden = false;
+      var done=false;
+      function onEnd(e){ if (done) return; if (!e || e.propertyName==='transform'){ done=true; try{ rail.removeEventListener('transitionend', onEnd, true);}catch(_){}
+        setTimeout(afterSlideIn, 20);} }
+      try{ rail.addEventListener('transitionend', onEnd, true); setTimeout(function(){onEnd();}, slideMs+60);}catch(_){ setTimeout(afterSlideIn, slideMs); }
+    }
+  }
+  function closeRailImmediate(){
+    body.classList.remove('rail-open','rail-fly','rail-show');
+    if (btn) btn.setAttribute('aria-expanded','false');
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  // Open-only
+  if (btn) btn.addEventListener('click', function(e){ e.stopPropagation(); openRail(); });
+
+  // Optional explicit close btn inside drawer (top-right)
+  try {
+    var closeBtn = document.getElementById('closeRailBtn');
+    if (!closeBtn && rail){
+      closeBtn = document.createElement('button');
+      closeBtn.id = 'closeRailBtn';
+      closeBtn.className = 'btn round rail-toggle rail-close'; // reuse round style
+      closeBtn.setAttribute('aria-label', 'Закрыть');
+      closeBtn.style.position = 'absolute'; closeBtn.style.top = '10px'; closeBtn.style.right = '10px'; closeBtn.style.width='40px'; closeBtn.style.height='40px';
+      closeBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M18.3 5.7L12 12l6.3 6.3-1.3 1.3L10.7 13.3 4.4 19.6 3.1 18.3 9.4 12 3.1 5.7 4.4 4.4 10.7 10.7 17 4.4z"/></svg>';
+      rail.appendChild(closeBtn);
+      closeBtn.addEventListener('click', function(e){ e.stopPropagation(); closeRailImmediate(); });
+    }
+  } catch(_){}
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var body = document.body;
+  var btn  = document.getElementById('openRailBtn');
+  var backdrop = document.getElementById('railBackdrop');
+  var rail = document.querySelector('.rail');
+  var railList = rail ? rail.querySelector('.rail-list, ul, ol') : null;
+  var allBox = document.getElementById('drawerAll');
+  var slideMs = 280;
+  var renderedOnce = false;
+
+  function dataset(){
+    try{ if (Array.isArray(window.data)) return window.data; }catch(e){}
+    try{ if (typeof data !== 'undefined' && Array.isArray(data)) return data; }catch(e){}
+    return [];
+  }
+  function renderAllOnce(){
+    if (!allBox || renderedOnce) return;
+    var arr = dataset();
+    if (allBox.children.length) { renderedOnce = true; return; }
+    arr.forEach(function(item, i){
+      var b = document.createElement('button'); b.className='pill'; b.type='button'; b.setAttribute('role','listitem');
+      var t = document.createElement('span'); t.className='txt'; t.textContent = item.sentence || (item.phrase || '');
+      b.appendChild(t);
+      b.addEventListener('click', function(e){
+        e.preventDefault();
+        try{ window.index = i; if (typeof window.showCentered==='function') window.showCentered(i); }catch(_){}
+        // НЕ закрываем панель при выборе элемента
+      });
+      allBox.appendChild(b);
+    });
+    renderedOnce = true;
+  }
+
+  function afterSlideIn(){
+    // не очищаем и не перерендерим — просто проявляем контент
+    body.classList.add('rail-show');
+  }
+
+  function openRail(){
+    body.classList.remove('rail-show');
+    if (!body.classList.contains('rail-open')){
+      // Подготовка: один раз отрендерить список
+      renderAllOnce();
+      body.classList.add('rail-open');
+      if (btn) btn.setAttribute('aria-expanded','true');
+      if (backdrop) backdrop.hidden = false;
+      var done=false;
+      function onEnd(e){ if (done) return; if (!e || e.propertyName==='transform'){ done=true; try{ rail.removeEventListener('transitionend', onEnd, true);}catch(_){}
+        setTimeout(afterSlideIn, 20);} }
+      try{ rail.addEventListener('transitionend', onEnd, true); setTimeout(function(){onEnd();}, slideMs+60);}catch(_){ setTimeout(afterSlideIn, slideMs); }
+    }
+  }
+
+  function closeRail(){
+    // Просто спрятать панель — БЕЗ анимации "улёта" и без очистки контента
+    body.classList.remove('rail-open','rail-show');
+    if (btn) btn.setAttribute('aria-expanded','false');
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  function toggleRail(e){
+    if (e) e.stopPropagation();
+    if (body.classList.contains('rail-open')) closeRail();
+    else openRail();
+  }
+
+  // Кнопка слева сверху: ОТКРЫВАЕТ/ЗАКРЫВАЕТ (toggle)
+  if (btn) btn.addEventListener('click', toggleRail);
+
+  // Отключаем автозакрытие через фон/ESC
+  if (backdrop){ try{ backdrop.onclick = null; }catch(_){}} 
+  document.addEventListener('keydown', function(e){ /* no ESC close */ });
+
+  // Дополнительная внутренняя кнопка закрытия, если уже была — оставим её работу
+  try {
+    var closeBtn = document.getElementById('closeRailBtn');
+    if (closeBtn){
+      closeBtn.onclick = function(e){ e.stopPropagation(); closeRail(); };
+    }
+  } catch(_){}
+});
+</script>
+
+
+<script id="drawer-toggle-fix-v2">
+document.addEventListener('DOMContentLoaded', function(){
+  var body = document.body;
+  var btn  = document.getElementById('openRailBtn');
+  var rail = document.querySelector('.rail');
+  var allBox = document.getElementById('drawerAll');
+  var rendered = false;
+
+  function dataset(){
+    try{ if (Array.isArray(window.data)) return window.data; }catch(e){}
+    try{ if (typeof data !== 'undefined' && Array.isArray(data)) return data; }catch(e){}
+    return [];
+  }
+  function renderAll(){
+    if (!allBox || rendered) return;
+    var arr = dataset();
+    arr.forEach(function(item, i){
+      var b = document.createElement('button'); b.className='pill'; b.type='button'; b.setAttribute('role','listitem');
+      var t = document.createElement('span'); t.className='txt'; t.textContent = item.sentence || (item.phrase || '');
+      b.appendChild(t);
+      b.addEventListener('click', function(e){
+        e.preventDefault();
+        try{ window.index = i; if (typeof window.showCentered==='function') window.showCentered(i);}catch(_){}
+      });
+      allBox.appendChild(b);
+    });
+    rendered = true;
+  }
+
+  function openRail(){
+    if (!rail) return;
+    renderAll();
+    body.classList.add('rail-open');
+    var b = document.getElementById('railBackdrop'); if (b) b.hidden = false;
+    var btnEl = document.getElementById('openRailBtn'); if (btnEl) btnEl.setAttribute('aria-expanded','true');
+  }
+  function closeRail(){
+    if (!rail) return;
+    body.classList.remove('rail-open');
+    var b = document.getElementById('railBackdrop'); if (b) b.hidden = true;
+    var btnEl = document.getElementById('openRailBtn'); if (btnEl) btnEl.setAttribute('aria-expanded','false');
+  }
+  function toggleRail(e){
+    if (e) e.stopPropagation();
+    if (body.classList.contains('rail-open')) closeRail();
+    else openRail();
+  }
+
+  if (btn) btn.addEventListener('click', toggleRail);
+});
+</script>
+
+
+<script id="drawer-superfix-js">
+(function(){
+  function ready(fn){ if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+
+  ready(function(){
+    var body = document.body;
+    var btn  = document.getElementById('openRailBtn');
+    var rail = document.querySelector('.rail');
+    var backdrop = document.getElementById('railBackdrop');
+    var allBox = document.getElementById('drawerAll');
+    var rendered = false;
+
+    // Fallback: if rail or allBox missing, create them
+    if (!rail){
+      rail = document.createElement('aside');
+      rail.className = 'rail'; rail.id = 'railDrawer';
+      var rc = document.createElement('div'); rc.className = 'rail-content';
+      allBox = document.createElement('div'); allBox.className='rail-all'; allBox.id='drawerAll'; allBox.setAttribute('role','list');
+      rc.appendChild(allBox); rail.appendChild(rc);
+      document.body.appendChild(rail);
+    }
+    if (!allBox){
+      allBox = document.createElement('div'); allBox.className='rail-all'; allBox.id='drawerAll'; allBox.setAttribute('role','list');
+      var rc2 = rail.querySelector('.rail-content') || rail; rc2.appendChild(allBox);
+    }
+    if (!backdrop){
+      backdrop = document.createElement('div'); backdrop.id = 'railBackdrop'; backdrop.className = 'rail-backdrop'; backdrop.hidden = true;
+      document.body.appendChild(backdrop);
+    }
+
+    function dataset(){
+      try{ if (Array.isArray(window.data)) return window.data; }catch(e){}
+      try{ if (typeof data !== 'undefined' && Array.isArray(data)) return data; }catch(e){}
+      return [];
+    }
+
+    function renderAll(){
+      if (rendered) return;
+      var arr = dataset();
+      allBox.innerHTML = '';
+      arr.forEach(function(item, i){
+        var b = document.createElement('button'); b.className='pill'; b.type='button'; b.setAttribute('role','listitem');
+        var t = document.createElement('span'); t.className='txt'; t.textContent = item.sentence || (item.phrase || '');
+        b.appendChild(t);
+        b.addEventListener('click', function(e){
+          e.preventDefault();
+          try{ window.index = i; if (typeof window.showCentered==='function') window.showCentered(i); }catch(_){}
+          // do not close
+        }, {passive:false});
+        allBox.appendChild(b);
+      });
+      rendered = true;
+    }
+
+    function openRail(){
+      renderAll();
+      body.classList.add('rail-open');
+      if (btn) btn.setAttribute('aria-expanded','true');
+      if (backdrop) backdrop.hidden = false;
+    }
+    function closeRail(){
+      body.classList.remove('rail-open');
+      if (btn) btn.setAttribute('aria-expanded','false');
+      if (backdrop) backdrop.hidden = true;
+    }
+    function toggleRail(e){
+      if (e) { try{ e.preventDefault(); e.stopPropagation(); }catch(_){ } }
+      if (body.classList.contains('rail-open')) closeRail(); else openRail();
+    }
+
+    // Bind multiple input types for maximum compatibility
+    var bound = false;
+    function bindToggle(el){
+      if (!el || bound) return;
+      el.addEventListener('click', toggleRail, {passive:false});
+      el.addEventListener('touchend', toggleRail, {passive:false});
+      el.addEventListener('pointerup', toggleRail, {passive:false});
+      bound = true;
+    }
+    bindToggle(btn);
+
+    // Also bind via event delegation if something replaces the button later
+    document.addEventListener('click', function(ev){
+      var t = ev.target.closest && ev.target.closest('#openRailBtn');
+      if (t) toggleRail(ev);
+    }, {passive:false});
+
+    // Ensure z-index and position for the button
+    if (btn){
+      btn.style.position = 'fixed';
+      btn.style.zIndex = '10050';
+      if (!btn.style.top) btn.style.top = '10px';
+      if (!btn.style.left) btn.style.left = '10px';
+    }
+  });
+})();
+</script>
+
+
+<!-- Clicksafe drawer: CSS-only toggle -->
+<input type="checkbox" id="drawerCheckbox" hidden>
+<label id="drawerButton" for="drawerCheckbox" aria-controls="drawer" aria-label="Слова" title="Слова">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M4 7.5h16v1.8H4zM4 11.6h16v1.8H4zM4 15.7h16v1.8H4z"/>
+  </svg>
+</label>
+
+<!-- Backdrop also closes the drawer -->
+<label id="drawerBackdropNew" for="drawerCheckbox" aria-hidden="true"></label>
+
+<aside id="drawer" aria-label="Список слов">
+  <div class="rail-content">
+    <h2 class="rail-sub">Все фразы</h2>
+    <div class="rail-all" id="drawerAllNew">
+      <button class="pill" type="button" onclick="try{window.index=0;if(window.showCentered)showCentered(0);}catch(e){}return false;"><span class=\"txt\">Is this pizza good?</span></button><button class="pill" type="button" onclick="try{window.index=1;if(window.showCentered)showCentered(1);}catch(e){}return false;"><span class=\"txt\">Is this sandwich good?</span></button><button class="pill" type="button" onclick="try{window.index=2;if(window.showCentered)showCentered(2);}catch(e){}return false;"><span class=\"txt\">very tasty</span></button><button class="pill" type="button" onclick="try{window.index=3;if(window.showCentered)showCentered(3);}catch(e){}return false;"><span class=\"txt\">Do you want milk or tea?</span></button><button class="pill" type="button" onclick="try{window.index=4;if(window.showCentered)showCentered(4);}catch(e){}return false;"><span class=\"txt\">I want milk.</span></button><button class="pill" type="button" onclick="try{window.index=5;if(window.showCentered)showCentered(5);}catch(e){}return false;"><span class=\"txt\">I want tea.</span></button>
+    </div>
+  </div>
+</aside>
+
+</body>
+</html>
